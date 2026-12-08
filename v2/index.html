@@ -59,6 +59,11 @@
     <div class="track"><div class="fill" id="fill"></div></div>
   </div>
 
+  <label style="display:flex; gap:10px; align-items:flex-start; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 14px; font-size:13.5px; cursor:pointer">
+    <input type="checkbox" id="fast" checked style="margin-top:2px; width:18px; height:18px; accent-color:var(--acc)">
+    <span><b>Mode cepat</b> — gambar dikecilkan ke maks 1280px sebelum diproses. Jauh lebih cepat di HP, hasil tetap tajam buat stiker &amp; sosmed. Matikan hanya kalo kamu butuh resolusi penuh (bisa lambat banget, apalagi foto besar).</span>
+  </label>
+
   <div class="err" id="err"></div>
 
   <div class="stage" id="stage">
@@ -69,7 +74,7 @@
     </div>
   </div>
 
-  <p class="note">Pertama kali dipakai, browser mengunduh model AI (±40 MB) — setelah itu cepat dan bisa offline untuk sesi berikutnya. Gambar besar diproses apa adanya; di HP mungkin butuh beberapa detik.</p>
+  <p class="note">Pertama kali dipakai, browser mengunduh model AI (±40 MB) — setelah itu cepat dan bisa offline untuk sesi berikutnya. Semua pemrosesan dikerjakan prosesor HP kamu sendiri, jadi mode cepat sangat disarankan.</p>
 </div>
 
 <script type="module">
@@ -89,6 +94,17 @@ let resultUrl = null, resultName = 'tanpa-background.png';
 function showErr(msg){ errBox.style.display='block'; errBox.textContent = msg; }
 function hideErr(){ errBox.style.display='none'; }
 
+async function downscale(file, maxDim){
+  const bmp = await createImageBitmap(file);
+  const big = Math.max(bmp.width, bmp.height);
+  if(big <= maxDim) return file;
+  const s = maxDim / big;
+  const c = document.createElement('canvas');
+  c.width = Math.round(bmp.width * s); c.height = Math.round(bmp.height * s);
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  return new Promise(r => c.toBlob(r, 'image/png'));
+}
+
 async function process(file){
   if(!file || !file.type.startsWith('image/')){ showErr('Itu bukan file gambar. Pilih JPG/PNG/WebP ya.'); return; }
   hideErr();
@@ -98,7 +114,8 @@ async function process(file){
   barlbl.textContent = 'Mengunduh model AI (pertama kali saja)…';
   resultName = (file.name.replace(/\.[^.]+$/,'') || 'gambar') + '-nobg.png';
   try{
-    const blob = await removeBackground(file, {
+    const input = document.getElementById('fast').checked ? await downscale(file, 1280) : file;
+    const blob = await removeBackground(input, {
       publicPath: 'https://staticimgly.com/@imgly/background-removal-data/1.7.0/dist/',
       progress: (key, current, total) => {
         if(total > 0){
