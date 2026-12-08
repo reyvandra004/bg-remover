@@ -3,6 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <title>Hapus Background — BG Remover</title>
 <style>
   :root{
@@ -96,6 +99,7 @@ async function process(file){
   resultName = (file.name.replace(/\.[^.]+$/,'') || 'gambar') + '-nobg.png';
   try{
     const blob = await removeBackground(file, {
+      publicPath: 'https://staticimgly.com/@imgly/background-removal-data/1.7.0/dist/',
       progress: (key, current, total) => {
         if(total > 0){
           const pct = Math.round(current / total * 100);
